@@ -601,20 +601,21 @@ void QtiSurfaceFlingerExtension::qtiSetContentFps(uint32_t contentFps) {
     if (mQtiFlinger->mBootFinished && mQtiDisplayExtnIntf && !mQtiRequestedContentFps &&
         contentFps != mQtiCurrentFps) {
         mQtiRequestedContentFps = true;
-        if (mQtiFailedAttempts % (int) ceil(contentFps/10) != 0) {
-            mQtiFailedAttempts += 1;
-            return;
-        }
 
-        auto perf_hal_status = base::GetProperty("init.svc.perf2-hal-1-0", "");
-        auto perf_hal_init_status = base::GetIntProperty("vendor.mpctl.init.complete", 0);
-        if (perf_hal_status == "stopped" || !perf_hal_init_status) {
+        // Query the perf HAL properties only until they report ready once. After that the
+        // cached state is used and the properties are not read again.
+        if (!mQtiPerfHalReady) {
+            if (mQtiFailedAttempts % (int) ceil(contentFps/10) != 0) {
+                mQtiFailedAttempts += 1;
+                return;
+            }
+
+            auto perf_hal_status = base::GetProperty("init.svc.perf2-hal-1-0", "");
+            auto perf_hal_init_status = base::GetIntProperty("vendor.mpctl.init.complete", 0);
+            mQtiPerfHalReady = perf_hal_status != "stopped" && perf_hal_init_status;
+
             ALOGV("Perf-Hal service is stopped number of attempts %d", mQtiFailedAttempts);
             mQtiFailedAttempts += 1;
-            if (mQtiFailedAttempts > (int) contentFps / 2) {
-                mQtiFailedAttempts = 0;
-                mQtiCurrentFps = contentFps;
-            }
             return;
         }
 
@@ -670,9 +671,10 @@ void QtiSurfaceFlingerExtension::qtiUpdateVsyncConfiguration() {
             qtiSetVsyncConfiguration(mQtiFlinger->mScheduler->getVsyncConfiguration_ptr());
         }
 
+        // mStateLock is already acquired at SF level in this call stack.
+        ftl::FakeGuard guard(mQtiFlinger->mStateLock);
+
         // Populate the fps supported on device in mOffsetCache
-        ConditionalLock lock(mQtiFlinger->mStateLock,
-                             std::this_thread::get_id() != mQtiFlinger->mMainThreadId);
         const auto displayOpt = mQtiFlinger->mPhysicalDisplays.get(
                 mQtiFlinger->getFrontInternalDisplayLocked()->getPhysicalId());
 
@@ -1471,6 +1473,10 @@ bool QtiSurfaceFlingerExtension::qtiIsSmomoOptimalRefreshActive() {
   return mQtiSmomoOptimalRefreshActive;
 }
 
+bool QtiSurfaceFlingerExtension::qtiIsLayerFocusedBasedOnPriority(int32_t priority) {
+    return Layer::isLayerFocusedBasedOnPriority(priority);
+}
+
 void QtiSurfaceFlingerExtension::qtiUpdateSmomoState() {
     SFTRACE_NAME("SmoMoUpdateState");
     Mutex::Autolock lock(mQtiFlinger->mStateLock);
@@ -1718,12 +1724,14 @@ bool QtiSurfaceFlingerExtension::qtiIsFrameEarly(uint32_t layerStackId, int sequ
 }
 
 void QtiSurfaceFlingerExtension::qtiSetVisibleLayerInfo(DisplayId displayId, const char* name,
-                                                        int32_t sequence, Rect displayFrame) {
+                                                        int32_t sequence, Rect displayFrame, Rect sourceCrop, bool focused) {
     auto& visibleLayerInfo = mQtiVisibleLayerInfoMap[displayId];
     visibleLayerInfo.layerName.push_back(name);
     visibleLayerInfo.layerSequence.push_back(sequence);
-    visibleLayerInfo.layerDispFrame[name] = std::make_pair(displayFrame.getWidth(),
-                                                        displayFrame.getHeight());
+    visibleLayerInfo.layerDispFrame[name] = std::make_pair(displayFrame.getWidth(), displayFrame.getHeight());
+    visibleLayerInfo.layerSourceCrop[name] = std::make_pair(sourceCrop.getWidth(), sourceCrop.getHeight());
+    visibleLayerInfo.layerFocused[name] = focused;
+
 }
 
 void QtiSurfaceFlingerExtension::qtiUpdateLayerState(int numLayers) {
@@ -1737,7 +1745,7 @@ void QtiSurfaceFlingerExtension::qtiUpdateLayerState(int numLayers) {
 #ifdef CONCURRENCY_DETECTION_CONFIG
         if (mSplitLayerExt && mQtiLayerExt) {
             if (VisibleLayerInfo.layerName.size() != 0) {
-                mQtiLayerExt->UpdateLayerState(VisibleLayerInfo.layerDispFrame);
+                mQtiLayerExt->UpdateLayerState(VisibleLayerInfo.layerDispFrame, VisibleLayerInfo.layerSourceCrop, VisibleLayerInfo.layerFocused);
             }
         }
 #endif
@@ -1745,6 +1753,8 @@ void QtiSurfaceFlingerExtension::qtiUpdateLayerState(int numLayers) {
         VisibleLayerInfo.layerName.clear();
         VisibleLayerInfo.layerSequence.clear();
         VisibleLayerInfo.layerDispFrame.clear();
+        VisibleLayerInfo.layerSourceCrop.clear();
+        VisibleLayerInfo.layerFocused.clear();
     }
 }
 
