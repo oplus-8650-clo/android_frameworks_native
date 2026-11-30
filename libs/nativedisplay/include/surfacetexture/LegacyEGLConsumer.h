@@ -25,6 +25,12 @@
 
 namespace android {
 
+/* QTI_BEGIN */
+namespace libnativedisplay {
+class QtiEglImageExtension;
+} // namespace libnativedisplay
+/* QTI_END */
+
 class LegacySurfaceTexture;
 
 /*
@@ -201,6 +207,10 @@ protected:
         // mCropRect is the crop rectangle passed to EGL when mEglImage
         // was created.
         Rect mCropRect;
+
+        /* QTI_BEGIN */
+        std::shared_ptr<android::libnativedisplay::QtiEglImageExtension> mQtiEglImageExtn = nullptr;
+        /* QTI_END */
     };
 
     /**
@@ -301,6 +311,7 @@ protected:
      */
     static sp<GraphicBuffer> sReleasedTexImageBuffer;
     sp<EglImage> mReleasedTexImage;
+
 };
 
 } // namespace android

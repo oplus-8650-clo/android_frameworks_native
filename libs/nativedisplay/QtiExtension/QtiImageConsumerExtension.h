@@ -3,7 +3,8 @@
  */
 #pragma once
 
-#include "surfacetexture/ImageConsumer.h"
+#include <gui/BufferItem.h>
+#include <ui/GraphicBuffer.h>
 
 namespace android {
 
@@ -11,14 +12,13 @@ namespace libnativedisplay {
 
 class QtiImageConsumerExtension {
 public:
-    QtiImageConsumerExtension(ImageConsumer* consumer);
+    QtiImageConsumerExtension();
     ~QtiImageConsumerExtension() = default;
 
-    void updateBufferDataSpace(const sp<GraphicBuffer> graphicBuffer, BufferItem& item);
+    void updateBufferDataSpace(const sp<GraphicBuffer>& graphicBuffer, BufferItem& item);
 
 private:
     bool mQtiEnableExtn = false;
-    ImageConsumer* mQtiImageConsumer = nullptr;
 };
 
 } // namespace libnativedisplay

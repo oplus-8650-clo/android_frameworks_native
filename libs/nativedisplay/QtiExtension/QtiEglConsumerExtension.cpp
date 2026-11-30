@@ -20,17 +20,17 @@ bool QtiEglImageExtension::extensionEnabled() {
 
 }
 
-QtiEglImageExtension::QtiEglImageExtension(EGLConsumer::EglImage* image)
-      : mQtiEglImage(image) {
+QtiEglImageExtension::QtiEglImageExtension(const sp<GraphicBuffer>& graphicBuffer)
+      : mQtiGraphicBuffer(graphicBuffer) {
 }
 
 bool QtiEglImageExtension::dataSpaceChanged() {
-    if (!mQtiEnableExtn || !mQtiEglImage) {
+    if (!mQtiEnableExtn || !mQtiGraphicBuffer) {
         return false;
     }
 
-    ui::Dataspace dataspace;
-    if (mQtiEglImage->graphicBuffer()->qtiGetDataspace(&dataspace) == 0) {
+    ui::Dataspace dataspace = ui::Dataspace::UNKNOWN;
+    if (mQtiGraphicBuffer->qtiGetDataspace(&dataspace) == 0) {
         if (mQtiDataSpace != dataspace) {
             ALOGI("EglImage dataspace changed, need recreate");
             return true;
@@ -41,12 +41,12 @@ bool QtiEglImageExtension::dataSpaceChanged() {
 }
 
 void QtiEglImageExtension::setDataSpace() {
-    if (!mQtiEnableExtn || !mQtiEglImage) {
+    if (!mQtiEnableExtn || !mQtiGraphicBuffer) {
         return;
     }
 
-    ui::Dataspace dataspace;
-    if (mQtiEglImage->graphicBuffer()->qtiGetDataspace(&dataspace) == 0) {
+    ui::Dataspace dataspace = ui::Dataspace::UNKNOWN;
+    if (mQtiGraphicBuffer->qtiGetDataspace(&dataspace) == 0) {
         mQtiDataSpace = dataspace;
     }
 }

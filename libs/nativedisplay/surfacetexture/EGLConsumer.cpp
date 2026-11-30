@@ -595,7 +595,8 @@ void EGLConsumer::onAbandonLocked() {
 EGLConsumer::EglImage::EglImage(sp<GraphicBuffer> graphicBuffer)
 // QTI_BEGIN: 2024-02-27: Graphics: nativedisplay: fix video call flicker issue
       : mGraphicBuffer(graphicBuffer), mEglImage(EGL_NO_IMAGE_KHR), mEglDisplay(EGL_NO_DISPLAY) {
-    mQtiEglImageExtn = std::make_shared<android::libnativedisplay::QtiEglImageExtension>(this);
+    mQtiEglImageExtn = std::make_shared<android::libnativedisplay::QtiEglImageExtension>(
+            mGraphicBuffer);
 }
 // QTI_END: 2024-02-27: Graphics: nativedisplay: fix video call flicker issue
 
@@ -614,7 +615,7 @@ status_t EGLConsumer::EglImage::createIfNeeded(EGLDisplay eglDisplay, bool force
     bool displayInvalid = mEglDisplay != eglDisplay;
 // QTI_BEGIN: 2024-02-27: Graphics: nativedisplay: fix video call flicker issue
 
-    bool qtiDataSpaceChanged = mQtiEglImageExtn->dataSpaceChanged();
+    bool qtiDataSpaceChanged = mQtiEglImageExtn && mQtiEglImageExtn->dataSpaceChanged();
 
 // QTI_END: 2024-02-27: Graphics: nativedisplay: fix video call flicker issue
     if (haveImage && (displayInvalid || forceCreation ||
@@ -644,7 +645,7 @@ status_t EGLConsumer::EglImage::createIfNeeded(EGLDisplay eglDisplay, bool force
     }
 
 // QTI_BEGIN: 2024-02-27: Graphics: nativedisplay: fix video call flicker issue
-    if (qtiDataSpaceChanged) {
+    if (qtiDataSpaceChanged && mQtiEglImageExtn) {
         mQtiEglImageExtn->setDataSpace();
     }
 

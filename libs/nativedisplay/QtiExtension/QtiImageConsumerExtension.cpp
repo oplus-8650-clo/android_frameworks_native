@@ -9,26 +9,20 @@
 
 namespace android::libnativedisplay {
 
-QtiImageConsumerExtension::QtiImageConsumerExtension(ImageConsumer* consumer)
-      : mQtiImageConsumer(consumer) {
+QtiImageConsumerExtension::QtiImageConsumerExtension() {
 #ifdef QTI_DISPLAY_EXTENSION
     mQtiEnableExtn = true;
-    if (!mQtiImageConsumer) {
-        ALOGW("%s: Invalid pointer to ImageConsumer passed", __func__);
-    } else {
-        ALOGV("%s: ImageConsumer %p", __func__, mQtiImageConsumer);
-    }
 #endif
 
 }
 
 void QtiImageConsumerExtension::updateBufferDataSpace(
-        const sp<GraphicBuffer> graphicBuffer, BufferItem& item) {
-    if (!mQtiEnableExtn || !mQtiImageConsumer) {
+        const sp<GraphicBuffer>& graphicBuffer, BufferItem& item) {
+    if (!mQtiEnableExtn || !graphicBuffer) {
         return;
     }
 
-    ui::Dataspace qtiDataspace;
+    ui::Dataspace qtiDataspace = ui::Dataspace::UNKNOWN;
     if (graphicBuffer->qtiGetDataspace(&qtiDataspace) == 0) {
         if (qtiDataspace != ui::Dataspace::UNKNOWN) {
             item.mDataSpace = static_cast<android_dataspace>(qtiDataspace);

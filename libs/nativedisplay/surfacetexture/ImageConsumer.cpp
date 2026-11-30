@@ -39,7 +39,8 @@ namespace android {
 
 // QTI_BEGIN: 2024-02-27: Graphics: nativedisplay: fix video call flicker issue
 ImageConsumer::ImageConsumer() {
-    mQtiImageConsumerExtn = std::make_shared<android::libnativedisplay::QtiImageConsumerExtension>(this);
+    mQtiImageConsumerExtn =
+            std::make_shared<android::libnativedisplay::QtiImageConsumerExtension>();
 }
 
 // QTI_END: 2024-02-27: Graphics: nativedisplay: fix video call flicker issue
@@ -146,7 +147,9 @@ sp<GraphicBuffer> ImageConsumer::dequeueBuffer(int* outSlotid, android_dataspace
         }
     }
 
-    mQtiImageConsumerExtn->updateBufferDataSpace(buffer, item);
+    if (mQtiImageConsumerExtn) {
+        mQtiImageConsumerExtn->updateBufferDataSpace(buffer, item);
+    }
 
     // Update the state.
     st.mCurrentTexture = buffer;

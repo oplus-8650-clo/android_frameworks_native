@@ -26,6 +26,12 @@
 
 namespace android {
 
+/* QTI_BEGIN */
+namespace libnativedisplay {
+class QtiImageConsumerExtension;
+} // namespace libnativedisplay
+/* QTI_END */
+
 class LegacySurfaceTexture;
 class DequeueBufferCallbacks;
 
@@ -35,6 +41,10 @@ class DequeueBufferCallbacks;
  */
 class LegacyImageConsumer {
 public:
+    /* QTI_BEGIN */
+    LegacyImageConsumer();
+    /* QTI_END */
+
     typedef status_t (*LegacySurfaceTexture_createReleaseFence)(bool useFenceSync,
                                                                 EGLSyncKHR* eglFence,
                                                                 EGLDisplay* display,
@@ -85,6 +95,10 @@ private:
      * of the buffer allocated to a slot.
      */
     ImageSlot mImageSlots[BufferQueueDefs::NUM_BUFFER_SLOTS];
+
+    /* QTI_BEGIN */
+    std::shared_ptr<android::libnativedisplay::QtiImageConsumerExtension> mQtiImageConsumerExtn = nullptr;
+    /* QTI_END */
 };
 
 } /* namespace android */

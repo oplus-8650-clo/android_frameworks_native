@@ -18,6 +18,10 @@
 #include <EGL/egl.h>
 #include <EGL/eglext.h>
 
+/* QTI_BEGIN */
+#include "../QtiExtension/QtiImageConsumerExtension.h"
+/* QTI_END */
+
 #include <gui/BufferQueue.h>
 #include <surfacetexture/LegacyImageConsumer.h>
 #include <surfacetexture/LegacySurfaceTexture.h>
@@ -26,6 +30,13 @@
 #define IMG_LOGE(x, ...) ALOGE("[%s] " x, st.mName.c_str(), ##__VA_ARGS__)
 
 namespace android {
+
+/* QTI_BEGIN */
+LegacyImageConsumer::LegacyImageConsumer() {
+    mQtiImageConsumerExtn =
+            std::make_shared<android::libnativedisplay::QtiImageConsumerExtension>();
+}
+/* QTI_END */
 
 void LegacyImageConsumer::onReleaseBufferLocked(int buf) {
     mImageSlots[buf].eglFence() = EGL_NO_SYNC_KHR;
@@ -132,6 +143,12 @@ sp<GraphicBuffer> LegacyImageConsumer::dequeueBuffer(
             // Keep going, with error raised.
         }
     }
+
+    /* QTI_BEGIN */
+    if (mQtiImageConsumerExtn) {
+        mQtiImageConsumerExtn->updateBufferDataSpace(st.mSlots[slot].mGraphicBuffer, item);
+    }
+    /* QTI_END */
 
     // Update the state.
     st.mCurrentTexture = slot;

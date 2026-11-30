@@ -292,10 +292,6 @@ protected:
      */
     static sp<GraphicBuffer> sReleasedTexImageBuffer;
     sp<EglImage> mReleasedTexImage;
-// QTI_BEGIN: 2024-02-27: Graphics: nativedisplay: fix video call flicker issue
-
-    friend class android::libnativedisplay::QtiEglImageExtension;
-// QTI_END: 2024-02-27: Graphics: nativedisplay: fix video call flicker issue
 };
 
 } // namespace android

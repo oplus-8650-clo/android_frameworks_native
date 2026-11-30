@@ -3,9 +3,7 @@
  */
 #pragma once
 
-#include <gui/BufferItem.h>
-
-#include "surfacetexture/EGLConsumer.h"
+#include <ui/GraphicBuffer.h>
 
 namespace android {
 
@@ -13,7 +11,7 @@ namespace libnativedisplay {
 
 class QtiEglImageExtension {
 public:
-    QtiEglImageExtension(EGLConsumer::EglImage* consumer);
+    QtiEglImageExtension(const sp<GraphicBuffer>& graphicBuffer);
     ~QtiEglImageExtension() = default;
 
     bool dataSpaceChanged();
@@ -24,7 +22,7 @@ public:
 private:
     static bool mQtiEnableExtn;
     ui::Dataspace mQtiDataSpace = ui::Dataspace::UNKNOWN;
-    EGLConsumer::EglImage* mQtiEglImage = nullptr;
+    sp<GraphicBuffer> mQtiGraphicBuffer = nullptr;
 };
 
 } // namespace libnativedisplay
